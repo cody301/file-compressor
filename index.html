@@ -1,0 +1,1992 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f6fb" id="themeColor">
+  <meta name="description" content="SqueezeIt compresses and restores single files locally on your machine using Python's standard library.">
+  <title>SqueezeIt — Local File Compressor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='17' fill='url(%23g)'/%3E%3Cpath d='M22 17h-2a4 4 0 0 0-4 4v2m26-6h2a4 4 0 0 1 4 4v2M22 47h-2a4 4 0 0 1-4-4v-2m26 6h2a4 4 0 0 0 4-4v-2M24 26l-3 6 3 6m16-12 3 6-3 6M25 32h14' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("squeezeit-theme");
+        if (saved !== "light" && saved !== "dark") {
+          saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.setAttribute("data-theme", saved);
+      } catch (error) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    }());
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fb;
+      --bg-soft: #eef1f9;
+      --blob-a: rgba(99, 102, 241, 0.20);
+      --blob-b: rgba(34, 211, 238, 0.16);
+      --blob-c: rgba(236, 72, 153, 0.10);
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-solid: #ffffff;
+      --surface-soft: rgba(246, 247, 253, 0.92);
+      --surface-sunken: #f2f4fb;
+      --text: #101828;
+      --text-soft: #344054;
+      --muted: #667085;
+      --faint: #98a2b3;
+      --border: rgba(16, 24, 40, 0.09);
+      --border-strong: rgba(16, 24, 40, 0.16);
+      --accent: #4f46e5;
+      --accent-strong: #4338ca;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --accent-ring: rgba(79, 70, 229, 0.20);
+      --cyan: #0891b2;
+      --success: #047857;
+      --success-bright: #059669;
+      --success-soft: rgba(5, 150, 105, 0.10);
+      --warning: #92400e;
+      --warning-soft: rgba(245, 158, 11, 0.13);
+      --danger: #b42318;
+      --danger-soft: rgba(239, 68, 68, 0.09);
+      --shadow-lg: 0 32px 80px -32px rgba(16, 24, 40, 0.30), 0 10px 30px -18px rgba(16, 24, 40, 0.18);
+      --shadow-md: 0 16px 40px -22px rgba(16, 24, 40, 0.28);
+      --shadow-sm: 0 4px 14px -8px rgba(16, 24, 40, 0.30);
+      --focus: 0 0 0 4px rgba(79, 70, 229, 0.20);
+      --radius-xl: 26px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #070b14;
+      --bg-soft: #0a1120;
+      --blob-a: rgba(99, 102, 241, 0.24);
+      --blob-b: rgba(34, 211, 238, 0.14);
+      --blob-c: rgba(236, 72, 153, 0.10);
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-solid: #101828;
+      --surface-soft: rgba(19, 29, 48, 0.82);
+      --surface-sunken: #0b1424;
+      --text: #eef2fb;
+      --text-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --faint: #64748b;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --accent: #818cf8;
+      --accent-strong: #a5b4fc;
+      --accent-ink: #0b1020;
+      --accent-soft: rgba(129, 140, 248, 0.13);
+      --accent-ring: rgba(129, 140, 248, 0.22);
+      --cyan: #67e8f9;
+      --success: #6ee7b7;
+      --success-bright: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.13);
+      --warning: #fcd34d;
+      --warning-soft: rgba(245, 158, 11, 0.12);
+      --danger: #fca5a5;
+      --danger-soft: rgba(239, 68, 68, 0.13);
+      --shadow-lg: 0 36px 90px -30px rgba(0, 0, 0, 0.70), 0 12px 34px -20px rgba(0, 0, 0, 0.60);
+      --shadow-md: 0 20px 50px -24px rgba(0, 0, 0, 0.65);
+      --shadow-sm: 0 6px 18px -10px rgba(0, 0, 0, 0.70);
+      --focus: 0 0 0 4px rgba(129, 140, 248, 0.24);
+    }
+
+    *,
+    *::before,
+    *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html { min-height: 100%; }
+
+    body {
+      position: relative;
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 70% 55% at 50% -10%, var(--blob-a), transparent 70%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+      font-family: "Segoe UI", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      color: var(--accent-ink);
+      background: var(--accent);
+    }
+
+    .ambient {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ambient span {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.9;
+      animation: drift 20s ease-in-out infinite alternate;
+    }
+
+    .ambient span:nth-child(1) {
+      width: 38rem;
+      height: 38rem;
+      top: -20rem;
+      left: -12rem;
+      background: var(--blob-a);
+    }
+
+    .ambient span:nth-child(2) {
+      width: 32rem;
+      height: 32rem;
+      top: 8rem;
+      right: -16rem;
+      background: var(--blob-b);
+      animation-delay: -7s;
+    }
+
+    .ambient span:nth-child(3) {
+      width: 26rem;
+      height: 26rem;
+      bottom: -14rem;
+      left: 28%;
+      background: var(--blob-c);
+      animation-delay: -13s;
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(2.5rem, 1.5rem, 0) scale(1.08); }
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: min(760px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 22px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 42px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      flex: 0 0 auto;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      background: linear-gradient(140deg, #6366f1 0%, #4f46e5 45%, #06b6d4 100%);
+      border-radius: 14px;
+      box-shadow: 0 12px 26px -10px rgba(79, 70, 229, 0.65);
+      transition: transform 200ms ease, box-shadow 200ms ease;
+    }
+
+    .brand:hover .brand-mark {
+      transform: rotate(-4deg) scale(1.04);
+      box-shadow: 0 16px 30px -10px rgba(79, 70, 229, 0.75);
+    }
+
+    .brand-mark svg { width: 24px; height: 24px; }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.18;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 1.16rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-tagline {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .theme-toggle {
+      flex: 0 0 auto;
+      position: relative;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: var(--text-soft);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: color 180ms ease, border-color 180ms ease, transform 180ms ease, background 180ms ease;
+    }
+
+    .theme-toggle:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      transform: rotate(-8deg) scale(1.05);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .theme-toggle svg { width: 19px; height: 19px; }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+    .hero {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 14px;
+      padding: 5px 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow svg { width: 13px; height: 13px; }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.05rem, 5.6vw, 2.9rem);
+      line-height: 1.07;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    h1 .gradient {
+      color: var(--accent);
+      background: linear-gradient(100deg, var(--accent) 10%, var(--cyan) 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      max-width: 52ch;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .card {
+      margin-top: 18px;
+      padding: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(22px);
+      animation: cardIn 520ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2, p { margin-top: 0; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 5px;
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+    }
+
+    .segmented button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 11px;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .segmented button svg { width: 16px; height: 16px; }
+
+    .segmented button:hover:not(:disabled) { color: var(--text); }
+
+    .segmented button.active {
+      color: var(--text);
+      background: var(--surface-solid);
+      box-shadow: 0 3px 10px -2px rgba(16, 24, 40, 0.14);
+    }
+
+    .segmented button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .segmented button:disabled {
+      cursor: wait;
+      opacity: 0.62;
+    }
+
+    .drop-zone {
+      position: relative;
+      min-height: 212px;
+      margin-top: 16px;
+      padding: 30px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(ellipse 70% 80% at 50% 0%, var(--accent-soft), transparent 72%),
+        var(--surface-soft);
+      border: 2px dashed var(--border-strong);
+      border-radius: 19px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 200ms ease, background 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone:focus-visible {
+      border-color: var(--accent);
+      background:
+        radial-gradient(ellipse 78% 90% at 50% 0%, var(--accent-soft), transparent 74%),
+        var(--surface-soft);
+    }
+
+    .drop-zone:focus-visible { box-shadow: var(--focus); }
+
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      transform: scale(1.012) translateY(-2px);
+      box-shadow: 0 0 0 6px var(--accent-ring), var(--shadow-md);
+      animation: dropPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes dropPulse {
+      0%, 100% { box-shadow: 0 0 0 6px var(--accent-ring), var(--shadow-md); }
+      50% { box-shadow: 0 0 0 11px transparent, var(--shadow-md); }
+    }
+
+    .drop-zone.disabled {
+      opacity: 0.58;
+      cursor: progress;
+      pointer-events: none;
+    }
+
+    .drop-icon {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 15px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 200ms ease;
+    }
+
+    .drop-zone:hover .drop-icon,
+    .drop-zone.dragover .drop-icon { transform: translateY(-3px); }
+
+    .drop-icon svg { width: 27px; height: 27px; }
+
+    .drop-title {
+      margin-bottom: 4px;
+      font-size: 1.02rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .drop-hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
+    .drop-browse {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .file-card {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-top: 14px;
+      padding: 13px 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      animation: popIn 300ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .file-badge {
+      flex: 0 0 auto;
+      min-width: 46px;
+      height: 46px;
+      padding: 0 7px;
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .file-details {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .file-name {
+      overflow: hidden;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .icon-button {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      color: var(--muted);
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      font: inherit;
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease, transform 160ms ease, background 160ms ease;
+    }
+
+    .icon-button svg { width: 15px; height: 15px; }
+
+    .icon-button:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      transform: rotate(90deg);
+    }
+
+    .icon-button:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .field {
+      margin: 20px 0 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .field-label,
+    .field legend {
+      display: block;
+      margin-bottom: 8px;
+      padding: 0;
+      color: var(--text-soft);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .algorithm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .algo {
+      position: relative;
+      display: block;
+      cursor: pointer;
+    }
+
+    .algo input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .algo-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      height: 100%;
+      padding: 11px 13px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .algo:hover .algo-body {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .algo input:checked + .algo-body {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    .algo input:focus-visible + .algo-body {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .algo-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .algo-name {
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .algo-check {
+      width: 17px;
+      height: 17px;
+      display: grid;
+      place-items: center;
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-radius: 50%;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .algo-check svg { width: 10px; height: 10px; }
+
+    .algo input:checked + .algo-body .algo-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .algo-hint {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .auto-note {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 20px 0 0;
+      padding: 12px 14px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.85rem;
+    }
+
+    .auto-note svg {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      color: var(--accent);
+    }
+
+    .start-btn {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 20px;
+      padding: 13px 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--accent-ink);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 60%, var(--accent) 100%);
+      background-size: 180% 180%;
+      border: 0;
+      border-radius: 14px;
+      box-shadow: 0 14px 28px -12px var(--accent-ring), 0 6px 14px -8px rgba(16, 24, 40, 0.26);
+      font: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease, background-position 400ms ease, opacity 180ms ease;
+    }
+
+    .start-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background-position: 100% 0;
+      box-shadow: 0 20px 34px -14px var(--accent-ring), 0 8px 18px -10px rgba(16, 24, 40, 0.30);
+    }
+
+    .start-btn:active:not(:disabled) { transform: translateY(0); }
+
+    .start-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus), 0 14px 28px -12px var(--accent-ring);
+    }
+
+    .start-btn:disabled {
+      opacity: 1;
+      color: var(--muted);
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .start-btn.is-busy {
+      opacity: 1;
+      color: var(--accent-ink);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 60%, var(--accent) 100%);
+      background-size: 180% 180%;
+      border: 1px solid transparent;
+      box-shadow: 0 14px 28px -12px var(--accent-ring);
+      cursor: progress;
+    }
+
+    .start-btn svg { width: 18px; height: 18px; }
+
+    .btn-spinner {
+      display: none;
+      width: 17px;
+      height: 17px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .start-btn.is-busy .btn-spinner { display: block; }
+    .start-btn.is-busy .btn-arrow { display: none; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-panel {
+      margin-top: 16px;
+      padding: 14px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      animation: popIn 240ms ease both;
+    }
+
+    .progress-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 9px;
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .progress-percent {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 10px;
+      overflow: hidden;
+      background: var(--surface-sunken);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    .progress-fill {
+      position: relative;
+      width: 0;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      border-radius: inherit;
+      transition: width 180ms ease;
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+      transform: translateX(-100%);
+      animation: sheen 1.4s ease-in-out infinite;
+    }
+
+    @keyframes sheen {
+      to { transform: translateX(100%); }
+    }
+
+    .progress-fill.indeterminate {
+      width: 38% !important;
+      animation: indeterminate 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    }
+
+    @keyframes indeterminate {
+      0% { margin-left: -38%; }
+      100% { margin-left: 100%; }
+    }
+
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin-top: 16px;
+      padding: 13px 14px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      animation: popIn 240ms ease both;
+    }
+
+    .banner-icon {
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .banner-icon svg { width: 13px; height: 13px; }
+
+    .banner-body {
+      flex: 1;
+      min-width: 0;
+      padding-top: 1px;
+    }
+
+    .banner-title {
+      display: block;
+      margin-bottom: 1px;
+      font-weight: 800;
+    }
+
+    .banner-text {
+      display: block;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .banner.error {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 26%, transparent);
+    }
+
+    .banner.error .banner-icon {
+      color: #ffffff;
+      background: #dc2626;
+    }
+
+    .retry-btn {
+      flex: 0 0 auto;
+      align-self: center;
+      padding: 7px 12px;
+      color: var(--danger);
+      background: transparent;
+      border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+      border-radius: 9px;
+      font: inherit;
+      font-size: 0.79rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .retry-btn:hover {
+      color: #ffffff;
+      background: var(--danger);
+    }
+
+    .retry-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .banner.warning {
+      color: var(--warning);
+      background: var(--warning-soft);
+      border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+    }
+
+    .banner.warning .banner-icon {
+      color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+    }
+
+    .result-card { overflow: hidden; }
+
+    .result-heading {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 20px;
+    }
+
+    .success-mark {
+      flex: 0 0 auto;
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      color: var(--success);
+      background: var(--success-soft);
+      border: 1px solid color-mix(in srgb, var(--success) 28%, transparent);
+      border-radius: 14px;
+    }
+
+    .success-mark svg { width: 22px; height: 22px; }
+
+    .result-card.reveal .success-mark {
+      animation: markIn 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+
+    @keyframes markIn {
+      from { opacity: 0; transform: scale(0.55) rotate(-12deg); }
+      to { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    .result-heading-text { min-width: 0; }
+
+    .result-heading h2 {
+      margin-bottom: 1px;
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .result-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      overflow-wrap: anywhere;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .stat {
+      padding: 13px 13px 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+    }
+
+    .result-card.reveal .stat {
+      animation: statIn 440ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+    }
+
+    .result-card.reveal .stat:nth-child(2) { animation-delay: 70ms; }
+    .result-card.reveal .stat:nth-child(3) { animation-delay: 140ms; }
+    .result-card.reveal .stat:nth-child(4) { animation-delay: 210ms; }
+
+    @keyframes statIn {
+      from { opacity: 0; transform: translateY(9px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.015em;
+      overflow-wrap: anywhere;
+    }
+
+    .stat.saved strong { color: var(--success); }
+
+    .compare {
+      margin-top: 18px;
+      padding: 14px 15px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .compare-title {
+      margin: 0 0 11px;
+      color: var(--text-soft);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .compare-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .compare-row + .compare-row { margin-top: 8px; }
+
+    .compare-label {
+      flex: 0 0 76px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 650;
+    }
+
+    .compare-track {
+      flex: 1;
+      height: 9px;
+      overflow: hidden;
+      background: var(--surface-sunken);
+      border-radius: 999px;
+    }
+
+    .compare-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      transform-origin: left center;
+    }
+
+    .result-card.reveal .compare-fill {
+      animation: growBar 800ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+    }
+
+    .result-card.reveal .compare-row:nth-child(3) .compare-fill { animation-delay: 130ms; }
+
+    @keyframes growBar {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .compare-fill.original {
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+    }
+
+    .compare-fill.compressed {
+      background: linear-gradient(90deg, var(--success-bright), #34d399);
+    }
+
+    .compare-value {
+      flex: 0 0 auto;
+      min-width: 62px;
+      color: var(--text-soft);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .download-btn {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 18px;
+      padding: 13px 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #10b981 0%, #059669 75%);
+      border: 0;
+      border-radius: 14px;
+      box-shadow: 0 14px 28px -12px rgba(5, 150, 105, 0.55), 0 5px 12px -7px rgba(16, 24, 40, 0.28);
+      font: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      text-align: center;
+      overflow-wrap: anywhere;
+      transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+    }
+
+    .download-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+      box-shadow: 0 20px 34px -14px rgba(5, 150, 105, 0.60), 0 7px 16px -8px rgba(16, 24, 40, 0.30);
+    }
+
+    .download-btn:active { transform: translateY(0); }
+
+    .download-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus), 0 14px 28px -12px rgba(5, 150, 105, 0.55);
+    }
+
+    .download-btn svg { width: 18px; height: 18px; }
+
+    .expiry {
+      margin: 11px 0 0;
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-align: center;
+    }
+
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px 10px;
+      padding: 28px 0 4px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .site-footer .dot {
+      width: 3px;
+      height: 3px;
+      background: var(--faint);
+      border-radius: 50%;
+    }
+
+    .footer-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-soft);
+      font-weight: 650;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .footer-link svg { width: 14px; height: 14px; }
+
+    .footer-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .footer-link:focus-visible {
+      outline: none;
+      border-radius: 5px;
+      box-shadow: var(--focus);
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        width: min(100% - 28px, 760px);
+        padding-top: 16px;
+      }
+
+      .topbar { margin-bottom: 32px; }
+      .card { padding: 20px; border-radius: 22px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-label { flex-basis: 68px; }
+    }
+
+    @media (max-width: 460px) {
+      .shell { width: min(100% - 20px, 760px); }
+      .brand-tagline { display: none; }
+      .hero { margin-bottom: 20px; }
+      .drop-zone { min-height: 186px; padding: 26px 16px; }
+      .algorithm-grid { grid-template-columns: 1fr; }
+      .banner { flex-wrap: wrap; }
+      .retry-btn { margin-left: 33px; }
+      .result-heading { align-items: flex-start; }
+      .compare-row { flex-wrap: wrap; }
+      .compare-label { flex-basis: 100%; }
+      .compare-value { min-width: 0; margin-left: auto; }
+    }
+
+    @media (max-width: 360px) {
+      .stats { grid-template-columns: 1fr; }
+      .segmented button { padding: 10px 8px; font-size: 0.86rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4l4.5 4.5M9 4H4v5M20 4l-4.5 4.5M15 4h5v5M4 20l4.5-4.5M4 15v5h5M20 20l-4.5-4.5M20 15v5h-5"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">SqueezeIt</span>
+          <span class="brand-tagline">Private compression, right on your device</span>
+        </span>
+      </a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
+        </svg>
+      </button>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l7 3v6c0 4.4-3 8-7 9-4-1-7-4.6-7-9V6l7-3z"/>
+          <path d="M9.5 12.2l1.8 1.8 3.4-3.6"/>
+        </svg>
+        100% local &middot; no cloud
+      </span>
+      <h1>Make files lighter.<br><span class="gradient">Keep every byte.</span></h1>
+      <p>Compress or restore one file at a time with battle-tested formats. Nothing leaves your computer.</p>
+    </section>
+
+    <section class="card" aria-label="Compressor controls">
+      <div class="segmented" role="tablist" aria-label="Operation">
+        <button class="active" id="compressTab" type="button" role="tab" aria-selected="true" aria-controls="compressControls">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v4M5 6l3 3 3-3M16 21v-4M13 18l3 3 3-3M4 12h16"/>
+          </svg>
+          Compress
+        </button>
+        <button id="decompressTab" type="button" role="tab" aria-selected="false" aria-controls="autoNote">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 6V2M5 3l3-3 3 3M16 18v4M13 21l3 3 3-3M4 12h16"/>
+          </svg>
+          Decompress
+        </button>
+      </div>
+
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0">
+        <input id="fileInput" type="file" hidden>
+        <div class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>
+          </svg>
+        </div>
+        <p class="drop-title">Drop a file here or <span class="drop-browse">browse</span></p>
+        <p class="drop-hint">One file at a time &middot; up to 200 MB</p>
+      </div>
+
+      <div class="file-card" id="selectedFile" hidden>
+        <div class="file-badge" id="fileExt" aria-hidden="true">FILE</div>
+        <div class="file-details">
+          <span class="file-name" id="fileName"></span>
+          <span class="file-size" id="fileSize"></span>
+        </div>
+        <button class="icon-button" id="removeFile" type="button" aria-label="Remove selected file" title="Remove file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <fieldset class="field" id="compressControls">
+        <legend>Compression algorithm</legend>
+        <div class="algorithm-grid">
+          <label class="algo">
+            <input type="radio" name="algorithm" value="gzip" checked>
+            <span class="algo-body">
+              <span class="algo-top">
+                <span class="algo-name">gzip</span>
+                <span class="algo-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>
+                </span>
+              </span>
+              <span class="algo-hint">Fast &middot; everyday files</span>
+            </span>
+          </label>
+          <label class="algo">
+            <input type="radio" name="algorithm" value="bz2">
+            <span class="algo-body">
+              <span class="algo-top">
+                <span class="algo-name">bz2</span>
+                <span class="algo-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>
+                </span>
+              </span>
+              <span class="algo-hint">Balanced &middot; solid ratio</span>
+            </span>
+          </label>
+          <label class="algo">
+            <input type="radio" name="algorithm" value="lzma">
+            <span class="algo-body">
+              <span class="algo-top">
+                <span class="algo-name">lzma</span>
+                <span class="algo-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>
+                </span>
+              </span>
+              <span class="algo-hint">Smallest size &middot; slower</span>
+            </span>
+          </label>
+          <label class="algo">
+            <input type="radio" name="algorithm" value="zip">
+            <span class="algo-body">
+              <span class="algo-top">
+                <span class="algo-name">zip</span>
+                <span class="algo-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>
+                </span>
+              </span>
+              <span class="algo-hint">Universal &middot; opens anywhere</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="auto-note" id="autoNote" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 8h.01"/>
+        </svg>
+        The archive format is detected automatically from its header.
+      </p>
+
+      <button class="start-btn" id="startBtn" type="button" disabled>
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12h15M13 6l6 6-6 6"/>
+        </svg>
+        <span id="startLabel">Start compressing</span>
+      </button>
+
+      <div class="progress-panel" id="progressPanel" hidden aria-live="polite">
+        <div class="progress-label">
+          <span id="progressText">Uploading...</span>
+          <span class="progress-percent" id="progressPercent"></span>
+        </div>
+        <div class="progress-track" id="progressTrack" role="progressbar" aria-label="Operation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="banner error" id="errorBox" role="alert" hidden>
+        <span class="banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v7M12 18h.01"/></svg>
+        </span>
+        <span class="banner-body">
+          <strong class="banner-title">That did not work</strong>
+          <span class="banner-text" id="errorText"></span>
+        </span>
+        <button class="retry-btn" id="retryBtn" type="button">Try again</button>
+      </div>
+    </section>
+
+    <section class="card result-card" id="resultCard" hidden aria-live="polite">
+      <div class="result-heading">
+        <span class="success-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+        </span>
+        <div class="result-heading-text">
+          <h2 id="resultTitle">Compression complete</h2>
+          <p id="resultSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span id="sizeOneLabel">Original size</span>
+          <strong id="sizeOne">&mdash;</strong>
+        </div>
+        <div class="stat">
+          <span id="sizeTwoLabel">Compressed size</span>
+          <strong id="sizeTwo">&mdash;</strong>
+        </div>
+        <div class="stat saved" id="savedStat">
+          <span id="savedLabel">Space saved</span>
+          <strong id="savedValue">&mdash;</strong>
+        </div>
+        <div class="stat">
+          <span>Time taken</span>
+          <strong id="timeValue">&mdash;</strong>
+        </div>
+      </div>
+
+      <div class="compare">
+        <p class="compare-title">Size comparison</p>
+        <div class="compare-row">
+          <span class="compare-label" id="compareLabelOne">Original</span>
+          <div class="compare-track"><div class="compare-fill original" id="compareFillOne"></div></div>
+          <span class="compare-value" id="compareValueOne">&mdash;</span>
+        </div>
+        <div class="compare-row">
+          <span class="compare-label" id="compareLabelTwo">Compressed</span>
+          <div class="compare-track"><div class="compare-fill compressed" id="compareFillTwo"></div></div>
+          <span class="compare-value" id="compareValueTwo">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="banner warning" id="warningBox" role="status" hidden>
+        <span class="banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l8.5 15h-17L12 4z"/><path d="M12 10v4M12 17h.01"/></svg>
+        </span>
+        <span class="banner-body">
+          <strong class="banner-title">Barely any savings</strong>
+          <span class="banner-text" id="warningText"></span>
+        </span>
+      </div>
+
+      <a class="download-btn" id="downloadBtn" href="#" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/>
+        </svg>
+        <span id="downloadLabel">Download file</span>
+      </a>
+      <p class="expiry">The temporary download is removed after it is downloaded or after 10 minutes.</p>
+    </section>
+
+    <footer class="site-footer">
+      <span>Built with <strong>Python</strong></span>
+      <span class="dot" aria-hidden="true"></span>
+      <a class="footer-link" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.87-.01-1.71-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.4 9.4 0 0 1 12 6.98c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.95.68 1.92 0 1.39-.01 2.5-.01 2.84 0 .27.18.6.69.49A10.02 10.02 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/>
+        </svg>
+        GitHub
+      </a>
+    </footer>
+  </main>
+  <script>
+      (function () {
+        "use strict";
+
+        var MAX_BYTES = 200 * 1024 * 1024;
+        var THEME_KEY = "squeezeit-theme";
+        var mode = "compress";
+        var selectedFile = null;
+        var busy = false;
+
+        var root = document.documentElement;
+        var compressTab = document.getElementById("compressTab");
+        var decompressTab = document.getElementById("decompressTab");
+        var dropZone = document.getElementById("dropZone");
+        var fileInput = document.getElementById("fileInput");
+        var selectedFileBox = document.getElementById("selectedFile");
+        var fileExt = document.getElementById("fileExt");
+        var fileName = document.getElementById("fileName");
+        var fileSize = document.getElementById("fileSize");
+        var removeFileButton = document.getElementById("removeFile");
+        var compressControls = document.getElementById("compressControls");
+        var algorithmInputs = document.querySelectorAll('input[name="algorithm"]');
+        var autoNote = document.getElementById("autoNote");
+        var startBtn = document.getElementById("startBtn");
+        var startLabel = document.getElementById("startLabel");
+        var progressPanel = document.getElementById("progressPanel");
+        var progressText = document.getElementById("progressText");
+        var progressPercent = document.getElementById("progressPercent");
+        var progressTrack = document.getElementById("progressTrack");
+        var progressFill = document.getElementById("progressFill");
+        var errorBox = document.getElementById("errorBox");
+        var errorText = document.getElementById("errorText");
+        var retryBtn = document.getElementById("retryBtn");
+        var resultCard = document.getElementById("resultCard");
+        var resultTitle = document.getElementById("resultTitle");
+        var resultSubtitle = document.getElementById("resultSubtitle");
+        var sizeOneLabel = document.getElementById("sizeOneLabel");
+        var sizeTwoLabel = document.getElementById("sizeTwoLabel");
+        var sizeOne = document.getElementById("sizeOne");
+        var sizeTwo = document.getElementById("sizeTwo");
+        var savedStat = document.getElementById("savedStat");
+        var savedLabel = document.getElementById("savedLabel");
+        var savedValue = document.getElementById("savedValue");
+        var timeValue = document.getElementById("timeValue");
+        var compareLabelOne = document.getElementById("compareLabelOne");
+        var compareLabelTwo = document.getElementById("compareLabelTwo");
+        var compareFillOne = document.getElementById("compareFillOne");
+        var compareFillTwo = document.getElementById("compareFillTwo");
+        var compareValueOne = document.getElementById("compareValueOne");
+        var compareValueTwo = document.getElementById("compareValueTwo");
+        var warningBox = document.getElementById("warningBox");
+        var warningText = document.getElementById("warningText");
+        var downloadBtn = document.getElementById("downloadBtn");
+        var downloadLabel = document.getElementById("downloadLabel");
+        var themeToggle = document.getElementById("themeToggle");
+        var themeColor = document.getElementById("themeColor");
+
+        /* -----------------------------------------------------------------
+           Theme handling
+           ----------------------------------------------------------------- */
+
+        function storedTheme() {
+          try {
+            var value = localStorage.getItem(THEME_KEY);
+            return value === "light" || value === "dark" ? value : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function currentTheme() {
+          return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        }
+
+        function applyTheme(theme, persist) {
+          root.setAttribute("data-theme", theme);
+          if (themeColor) {
+            themeColor.setAttribute("content", theme === "dark" ? "#070b14" : "#f5f6fb");
+          }
+          var next = theme === "dark" ? "light" : "dark";
+          themeToggle.setAttribute("aria-label", "Switch to " + next + " theme");
+          themeToggle.setAttribute("title", "Switch to " + next + " theme");
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_KEY, theme);
+            } catch (error) {
+              /* Local storage may be unavailable. */
+            }
+          }
+        }
+
+        applyTheme(currentTheme(), false);
+
+        themeToggle.addEventListener("click", function () {
+          applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+        });
+
+        if (window.matchMedia) {
+          var mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+          var followSystem = function (event) {
+            if (!storedTheme()) {
+              applyTheme(event.matches ? "dark" : "light", false);
+            }
+          };
+          if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener("change", followSystem);
+          } else if (mediaQuery.addListener) {
+            mediaQuery.addListener(followSystem);
+          }
+        }
+
+        /* -----------------------------------------------------------------
+           Formatting and UI state
+           ----------------------------------------------------------------- */
+
+        function formatBytes(bytes) {
+          var value = Number(bytes);
+          if (!Number.isFinite(value) || value < 0) {
+            return "\u2014";
+          }
+          if (value < 1024) {
+            return Math.round(value) + " B";
+          }
+          var units = ["KB", "MB", "GB", "TB"];
+          for (var index = 0; index < units.length; index += 1) {
+            value /= 1024;
+            if (value < 1024 || index === units.length - 1) {
+              return value.toFixed(value >= 100 ? 0 : 1) + " " + units[index];
+            }
+          }
+          return "\u2014";
+        }
+
+        function extensionLabel(name) {
+          var base = (name || "").replace(/\\/g, "/").split("/").pop() || "";
+          var dot = base.lastIndexOf(".");
+          if (dot <= 0 || dot === base.length - 1) {
+            return "FILE";
+          }
+          var extension = base.slice(dot + 1).replace(/[^a-z0-9]/gi, "").toUpperCase();
+          return extension ? extension.slice(0, 5) : "FILE";
+        }
+
+        function hideError() {
+          errorBox.hidden = true;
+          errorText.textContent = "";
+        }
+
+        function showError(message) {
+          errorText.textContent = message;
+          errorBox.hidden = false;
+          if (errorBox.scrollIntoView) {
+            errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+
+        function resetResult() {
+          resultCard.hidden = true;
+          resultCard.classList.remove("reveal");
+          warningBox.hidden = true;
+          warningText.textContent = "";
+          compareFillOne.style.width = "0";
+          compareFillTwo.style.width = "0";
+          downloadBtn.href = "#";
+          downloadBtn.removeAttribute("download");
+          downloadLabel.textContent = "Download file";
+        }
+
+        function updateStartButton() {
+          startBtn.disabled = busy || selectedFile === null;
+        }
+
+        function updateStartLabel() {
+          if (busy) {
+            startLabel.textContent = mode === "compress" ? "Compressing..." : "Decompressing...";
+          } else {
+            startLabel.textContent = mode === "compress" ? "Start compressing" : "Start decompressing";
+          }
+        }
+
+        function clearFile() {
+          selectedFile = null;
+          fileInput.value = "";
+          selectedFileBox.hidden = true;
+          fileExt.textContent = "FILE";
+          fileName.textContent = "";
+          fileSize.textContent = "";
+          resetResult();
+          hideError();
+          updateStartButton();
+        }
+
+        function chooseFile(file) {
+          if (!file) {
+            return;
+          }
+          if (file.size === 0) {
+            clearFile();
+            showError("This file is empty. Choose a non-empty file.");
+            return;
+          }
+          if (file.size > MAX_BYTES) {
+            clearFile();
+            showError("This file is larger than 200 MB. Choose a smaller file.");
+            return;
+          }
+
+          selectedFile = file;
+          fileExt.textContent = extensionLabel(file.name);
+          fileName.textContent = file.name;
+          fileName.title = file.name;
+          fileSize.textContent = formatBytes(file.size);
+          selectedFileBox.hidden = false;
+          resetResult();
+          hideError();
+          updateStartButton();
+        }
+
+        function setMode(nextMode) {
+          if (busy || nextMode === mode) {
+            return;
+          }
+          mode = nextMode;
+          var compressSelected = mode === "compress";
+          compressTab.classList.toggle("active", compressSelected);
+          decompressTab.classList.toggle("active", !compressSelected);
+          compressTab.setAttribute("aria-selected", String(compressSelected));
+          decompressTab.setAttribute("aria-selected", String(!compressSelected));
+          compressControls.hidden = !compressSelected;
+          autoNote.hidden = compressSelected;
+          updateStartLabel();
+          resetResult();
+          hideError();
+        }
+
+        function setBusy(nextBusy) {
+          busy = nextBusy;
+          dropZone.classList.toggle("disabled", busy);
+          startBtn.classList.toggle("is-busy", busy);
+          compressTab.disabled = busy;
+          decompressTab.disabled = busy;
+          for (var index = 0; index < algorithmInputs.length; index += 1) {
+            algorithmInputs[index].disabled = busy;
+          }
+          updateStartLabel();
+          updateStartButton();
+        }
+
+        function selectedAlgorithm() {
+          var checked = document.querySelector('input[name="algorithm"]:checked');
+          return checked ? checked.value : "gzip";
+        }
+
+        /* -----------------------------------------------------------------
+           Progress
+           ----------------------------------------------------------------- */
+
+        function setProgress(label, percent) {
+          progressPanel.hidden = false;
+          progressFill.classList.remove("indeterminate");
+          var safePercent = Math.max(1, Math.min(100, Math.round(percent)));
+          progressFill.style.width = safePercent + "%";
+          progressText.textContent = label;
+          progressPercent.textContent = safePercent + "%";
+          progressTrack.setAttribute("aria-valuenow", String(safePercent));
+          progressTrack.setAttribute("aria-valuetext", label + " " + safePercent + "%");
+          progressPanel.setAttribute("aria-busy", "true");
+        }
+
+        function setIndeterminate(label) {
+          progressPanel.hidden = false;
+          progressFill.style.width = "";
+          progressFill.classList.add("indeterminate");
+          progressText.textContent = label;
+          progressPercent.textContent = "";
+          progressTrack.removeAttribute("aria-valuenow");
+          progressTrack.setAttribute("aria-valuetext", label);
+          progressPanel.setAttribute("aria-busy", "true");
+        }
+
+        function hideProgress() {
+          progressPanel.hidden = true;
+          progressPanel.removeAttribute("aria-busy");
+          progressFill.classList.remove("indeterminate");
+          progressFill.style.width = "0";
+          progressText.textContent = "Uploading...";
+          progressPercent.textContent = "";
+          progressTrack.setAttribute("aria-valuenow", "0");
+          progressTrack.removeAttribute("aria-valuetext");
+        }
+
+        /* -----------------------------------------------------------------
+           HTTP
+           ----------------------------------------------------------------- */
+
+        function sendFile(file, action, algorithmName) {
+          return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            var url = action === "compress"
+              ? "/api/compress?algo=" + encodeURIComponent(algorithmName)
+              : "/api/decompress";
+
+            xhr.open("POST", url, true);
+            xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+            xhr.setRequestHeader("Content-Type", "application/octet-stream");
+            xhr.responseType = "text";
+
+            xhr.upload.onprogress = function (event) {
+              if (event.lengthComputable && event.total > 0) {
+                var percent = (event.loaded / event.total) * 100;
+                setProgress("Uploading...", percent);
+              }
+            };
+
+            xhr.upload.onload = function () {
+              setIndeterminate(action === "compress"
+                ? "Compressing on the server..."
+                : "Decompressing on the server...");
+            };
+
+            xhr.onload = function () {
+              var payload = {};
+              try {
+                payload = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+              } catch (error) {
+                reject(new Error("The server returned an unreadable response."));
+                return;
+              }
+              if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(payload);
+              } else {
+                reject(new Error(payload.error || "Request failed with status " + xhr.status + "."));
+              }
+            };
+
+            xhr.onerror = function () {
+              reject(new Error("Could not reach the local server. Is server.py still running?"));
+            };
+
+            xhr.onabort = function () {
+              reject(new Error("The request was cancelled."));
+            };
+
+            xhr.send(file);
+          });
+        }
+
+        /* -----------------------------------------------------------------
+           Results
+           ----------------------------------------------------------------- */
+
+        function showResult(result) {
+          var isCompress = mode === "compress";
+          var firstSize = Number(isCompress ? result.original_size : result.archive_size) || 0;
+          var secondSize = Number(isCompress ? result.compressed_size : result.restored_size) || 0;
+          var maxSize = Math.max(firstSize, secondSize, 1);
+
+          resultTitle.textContent = isCompress ? "Compression complete" : "Decompression complete";
+          resultSubtitle.textContent = result.download_name + " is ready to download.";
+          sizeOneLabel.textContent = isCompress ? "Original size" : "Archive size";
+          sizeTwoLabel.textContent = isCompress ? "Compressed size" : "Restored size";
+          sizeOne.textContent = formatBytes(firstSize);
+          sizeTwo.textContent = formatBytes(secondSize);
+
+          if (isCompress) {
+            savedLabel.textContent = "Space saved";
+            savedValue.textContent = Number(result.saved_percent || 0).toFixed(1) + "%";
+            savedStat.classList.add("saved");
+          } else {
+            savedLabel.textContent = "Format";
+            savedValue.textContent = String(result.algorithm || "").toUpperCase() || "\u2014";
+            savedStat.classList.remove("saved");
+          }
+
+          timeValue.textContent = Number(result.elapsed_seconds || 0).toFixed(2) + " s";
+
+          compareLabelOne.textContent = isCompress ? "Original" : "Archive";
+          compareLabelTwo.textContent = isCompress ? "Compressed" : "Restored";
+          compareValueOne.textContent = formatBytes(firstSize);
+          compareValueTwo.textContent = formatBytes(secondSize);
+          compareFillOne.style.width = (firstSize / maxSize) * 100 + "%";
+          compareFillTwo.style.width = Math.max(1.2, (secondSize / maxSize) * 100) + "%";
+
+          if (isCompress && result.warning) {
+            var warningMessage = String(result.warning).replace(/^warning:\s*/i, "");
+            warningText.textContent = warningMessage.charAt(0).toUpperCase() + warningMessage.slice(1);
+            warningBox.hidden = false;
+          } else {
+            warningBox.hidden = true;
+            warningText.textContent = "";
+          }
+
+          downloadBtn.href = result.download_url;
+          downloadBtn.setAttribute("download", result.download_name);
+          downloadLabel.textContent = "Download " + result.download_name;
+          resultCard.hidden = false;
+          resultCard.classList.remove("reveal");
+          void resultCard.offsetWidth;
+          resultCard.classList.add("reveal");
+          if (resultCard.scrollIntoView) {
+            resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        }
+
+        async function startOperation() {
+          if (busy || !selectedFile) {
+            return;
+          }
+
+          hideError();
+          resetResult();
+          setBusy(true);
+          setProgress("Uploading...", 1);
+
+          try {
+            var result = await sendFile(selectedFile, mode, selectedAlgorithm());
+            showResult(result);
+          } catch (error) {
+            showError(error && error.message ? error.message : "Something went wrong. Please try again.");
+          } finally {
+            setBusy(false);
+            hideProgress();
+          }
+        }
+
+        /* -----------------------------------------------------------------
+           Events
+           ----------------------------------------------------------------- */
+
+        compressTab.addEventListener("click", function () { setMode("compress"); });
+        decompressTab.addEventListener("click", function () { setMode("decompress"); });
+
+        function tabKeydown(event) {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            setMode(mode === "compress" ? "decompress" : "compress");
+            (mode === "compress" ? compressTab : decompressTab).focus();
+          }
+        }
+
+        compressTab.addEventListener("keydown", tabKeydown);
+        decompressTab.addEventListener("keydown", tabKeydown);
+
+        dropZone.addEventListener("click", function () {
+          if (!busy) {
+            fileInput.click();
+          }
+        });
+
+        dropZone.addEventListener("keydown", function (event) {
+          if (!busy && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            fileInput.click();
+          }
+        });
+
+        dropZone.addEventListener("dragover", function (event) {
+          event.preventDefault();
+          if (!busy) {
+            dropZone.classList.add("dragover");
+          }
+        });
+
+        dropZone.addEventListener("dragleave", function () {
+          dropZone.classList.remove("dragover");
+        });
+
+        dropZone.addEventListener("drop", function (event) {
+          event.preventDefault();
+          dropZone.classList.remove("dragover");
+          if (busy) {
+            return;
+          }
+          var files = event.dataTransfer ? event.dataTransfer.files : null;
+          if (!files || files.length === 0) {
+            return;
+          }
+          if (files.length > 1) {
+            clearFile();
+            showError("Please choose one file at a time.");
+            return;
+          }
+          chooseFile(files[0]);
+        });
+
+        fileInput.addEventListener("change", function () {
+          if (fileInput.files && fileInput.files.length > 0) {
+            if (fileInput.files.length > 1) {
+              clearFile();
+              showError("Please choose one file at a time.");
+            } else {
+              chooseFile(fileInput.files[0]);
+              fileInput.value = "";
+            }
+          }
+        });
+
+        removeFileButton.addEventListener("click", function (event) {
+          event.stopPropagation();
+          if (!busy) {
+            clearFile();
+          }
+        });
+
+        startBtn.addEventListener("click", startOperation);
+
+        retryBtn.addEventListener("click", function () {
+          if (busy) {
+            return;
+          }
+          hideError();
+          if (selectedFile) {
+            startOperation();
+          } else {
+            fileInput.click();
+          }
+        });
+
+        downloadBtn.addEventListener("click", function () {
+          downloadLabel.textContent = "Download started";
+        });
+
+        document.addEventListener("dragover", function (event) { event.preventDefault(); });
+        document.addEventListener("drop", function (event) { event.preventDefault(); });
+
+        updateStartLabel();
+        updateStartButton();
+      }());
+  </script>
+</body>
+</html>

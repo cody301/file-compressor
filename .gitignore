@@ -1,0 +1,26 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Database and temp files
+*.db
+*.sqlite
+*.sqlite3
+tmp/
+temp/
+
+# Secrets (never upload these)
+.env
+*.key
+
+# Test files created while testing
+*.csv.gz
+*.tar.gz
+*.xz
+sales_data.csv
+random.bin
+
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
