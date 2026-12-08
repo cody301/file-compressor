@@ -4,6 +4,14 @@ A small file and folder compressor built with the Python standard library only.
 It includes both a command-line interface and a local-only web interface. There
 is nothing to install and no virtual environment required.
 
+## Screenshots
+
+![Upload screen](screenshots/upload-screen.png)
+
+![Compression result](screenshots/result.png)
+
+![Command line](screenshots/terminal.png)
+
 ## Requirements
 
 - Python 3.8 or newer (tested with Python 3.14)
